@@ -49,6 +49,32 @@ jobs:
             type=sha,format=short
             type=semver,pattern={{version}}
 
+      # Smoke-test the image before anything is pushed or rolled out: build it
+      # into the runner's Docker, check that both plugins import and that the
+      # server starts and answers. A dependency change once produced an image
+      # that would have crashed at startup while every unit test stayed green.
+      - name: Build image for the smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: questsync:smoke
+          cache-from: type=gha
+
+      - name: Smoke-test the image
+        run: |
+          docker run --rm questsync:smoke python -c "import questsync.radicale_auth, questsync.radicale_storage"
+          docker run -d --name qs-smoke -p 127.0.0.1:5232:5232 questsync:smoke
+          ok=0
+          for _ in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:5232/.web/; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs qs-smoke
+          docker rm -f qs-smoke >/dev/null
+          [ "$ok" = 1 ] || { echo "the server did not answer on /.web/"; exit 1; }
+
+      # Same build again (served from the builder's cache), now tagged and pushed.
       - name: Build and push
         uses: docker/build-push-action@v6
         with:

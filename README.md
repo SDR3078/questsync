@@ -104,9 +104,10 @@ QUESTSYNC_DEMO=1 docker compose up -d
 bash scripts/build-verify.sh          # todos read+write
 bash scripts/dailys-verify.sh         # dailies
 
-# unit tests (converter + credstore)
-docker run --rm -e PYTHONPATH=/app -v "$PWD/src:/app:ro" -v "$PWD/tests:/tests:ro" \
-  python:3.12-slim sh -lc "pip install -q vobject python-dateutil pytest && pytest -q /tests"
+# unit tests (installs the image's runtime requirements + pytest, like CI)
+docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONPATH=/repo/src \
+  -e PYTHONDONTWRITEBYTECODE=1 python:3.12-slim \
+  sh -lc "pip install -q -r requirements-dev.txt && python -m pytest -q -p no:cacheprovider"
 
 # live checks against a real account (creds read from .env, never printed)
 docker compose up -d && bash scripts/live-multiuser-verify.sh
