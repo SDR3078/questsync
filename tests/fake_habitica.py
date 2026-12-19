@@ -307,5 +307,7 @@ class _Server(ThreadingHTTPServer):
 def serve(port=0):
     reset()
     server = _Server(("127.0.0.1", port), _Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # A short poll: shutdown() waits for it, once per test.
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05},
+                     daemon=True).start()
     return server

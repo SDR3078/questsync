@@ -144,7 +144,16 @@ process), and it can't see a change still queued in a proxy or in your app.
   token) are sent on every request.
 - **Tokens are in-memory only:** validated against Habitica, cached in process,
   **never logged or persisted**. The login cache keys on a SHA-256 of the
-  password, not the plaintext. A user who ticks **Start My Day** has their token
+  password, not the plaintext. Spaces and line breaks around a pasted token are
+  dropped; a User ID or token that still has a space, a control character or a
+  non-ASCII character is refused (401) without a call to Habitica. What
+  QuestSync can't hide is whatever is typed as the User ID: Radicale's log line
+  for a failed login quotes it, and the `http` access policy sends it to its
+  endpoint as `?user=`, which that service's access log may keep, so a token
+  typed there by mistake ends up in those logs. Keep Radicale's request-header
+  logging (`request_header_on_debug`, `request_header_on_notice_condition`) off
+  in production: it masks the credentials only when the client spells the
+  scheme `Basic`. A user who ticks **Start My Day** has their token
   kept in memory until that start ends (the day starts, or it is cancelled or
   fails; Daily changes and Habitica's rate limits keep it pending), not just for
   the request. Meanwhile that token logs them in without a new check with

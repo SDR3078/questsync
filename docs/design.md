@@ -243,7 +243,15 @@ connection, a timeout), whoever sent it. A wrong or malformed password, or a
 it), changes nothing: anyone can send those with a User ID. A failed check
 doesn't evict another token's cached login, and a Habitica outage answers 500,
 not 401. A login longer than a User ID (64 characters; they have 36) is refused
-unchecked, and the login and access caches are bounded (past 10000 entries,
+unchecked, and so is a User ID or token with anything but visible ASCII, once
+whitespace around the token is dropped (a pasted token often brings a space or
+a line break along): `requests` refuses some such headers and quotes the value,
+the token, in its error, which Radicale logs at ERROR with a 500. The client
+never sends such a User ID or token either (`habitica.credential_ok`): it
+raises an error that names the call, never the value. A header the server
+builds itself, `x-client` from `QUESTSYNC_CLIENT_AUTHOR`, still fails with a
+500 if it can't be sent, so a bad setting shows as an error, not as everyone's
+wrong token. The login and access caches are bounded (past 10000 entries,
 expired answers and failures go first, and a failure isn't cached while they
 stay full), so made-up User IDs can't grow memory without end.
 
