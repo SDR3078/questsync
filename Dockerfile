@@ -5,7 +5,9 @@
 # mode for local use — so the accept-any-auth bypass can never be turned on in a
 # production image by a single env var. CI builds the default (prod) target.
 FROM python:3.12-slim AS base
-RUN pip install --no-cache-dir "radicale<4" "python-dateutil>=2.8"
+# One dependency list for the image and for CI's tests (see requirements.txt).
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
 COPY src/ /app/
 COPY radicale/config /etc/radicale/config
 ENV PYTHONPATH=/app

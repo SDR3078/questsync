@@ -1,0 +1,11 @@
+# Runtime dependencies of the QuestSync image. The Dockerfile installs exactly
+# this list, and CI installs it before the tests (via requirements-dev.txt), so
+# the tests run against what ships.
+#
+# Radicale is pinned exactly and bumped on purpose. Radicale 3.9.1 stopped
+# installing `requests`; with an open-ended `radicale<4` the next rebuild would
+# have shipped an image whose plugins cannot import, while CI stayed green.
+# So: pin the server, and list every package our own code imports.
+radicale==3.7.8
+requests>=2.32,<3
+python-dateutil>=2.8,<3

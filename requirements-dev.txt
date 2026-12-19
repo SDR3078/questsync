@@ -1,4 +1,5 @@
-# Test-only dependencies (the runtime deps ship inside the image).
+# Test dependencies: the runtime list (so the plugins import exactly as they
+# do in the image) plus the test tools.
+-r requirements.txt
 vobject>=0.9
-python-dateutil>=2.8
 pytest>=8.0
