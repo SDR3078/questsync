@@ -15,3 +15,36 @@ if DEMO:
 elif os.environ.get("QUESTSYNC_DEMO") == "1":
     _log.warning("QUESTSYNC_DEMO=1 ignored: this image lacks the demo marker "
                  "(%s); demo is a build-time-gated dev feature." % _MARKER)
+
+# Who gets the virtual "Start My Day" item in the dailies list (newday.py).
+# Off unless set: it is the only code path that calls Habitica's POST /cron,
+# which deals damage, so an operator opts their instance in on purpose.
+START_DAY_USERS_ENV = "QUESTSYNC_START_DAY_USERS"
+
+
+class StartDayUsers:
+    """QUESTSYNC_START_DAY_USERS: empty = nobody (the default), "*" = every
+    user of this instance, else a comma-separated list of Habitica User IDs."""
+
+    def __init__(self, raw=""):
+        entries = [e.strip() for e in (raw or "").split(",") if e.strip()]
+        self.everyone = "*" in entries
+        self.ids = frozenset(e for e in entries if e != "*")
+
+    def includes(self, user):
+        return bool(user) and (self.everyone or user in self.ids)
+
+    def enabled(self):
+        return self.everyone or bool(self.ids)
+
+    def describe(self):
+        if self.everyone:
+            return "on for every user"
+        if self.ids:
+            return "on for %d user(s)" % len(self.ids)
+        return "off"
+
+
+def start_day_users(env=None):
+    env = env if env is not None else os.environ
+    return StartDayUsers(env.get(START_DAY_USERS_ENV, ""))

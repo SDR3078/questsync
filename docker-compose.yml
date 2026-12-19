@@ -23,6 +23,9 @@ services:
       - QUESTSYNC_ALLOWLIST=${QUESTSYNC_ALLOWLIST:-}
       - QUESTSYNC_ALLOWLIST_FILE=${QUESTSYNC_ALLOWLIST_FILE:-}
       - QUESTSYNC_ACCESS_HTTP_URL=${QUESTSYNC_ACCESS_HTTP_URL:-}
+      # Start My Day item (off unless set; "*" = everyone, or User IDs).
+      - QUESTSYNC_START_DAY_USERS=${QUESTSYNC_START_DAY_USERS:-}
+      - QUESTSYNC_START_DAY_DELAY=${QUESTSYNC_START_DAY_DELAY:-30}
     volumes:
       # Live-editable config (restart the container to apply changes).
       - ./radicale/config:/etc/radicale/config:ro
