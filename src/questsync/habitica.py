@@ -4,6 +4,7 @@ Real mode talks to https://habitica.com/api/v3 with the three required headers
 (x-api-user, x-api-key, x-client). `demo=True` serves an in-memory fixture so the
 plugin and full DAV flow work without any real account.
 """
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -13,6 +14,16 @@ DEFAULT_BASE_URL = "https://habitica.com/api/v3"
 
 # Radicale collection id -> Habitica ?type= query value (note: "dailys" misspelled).
 _LIST_QUERY = {"todos": "todos", "dailys": "dailys"}
+
+_CREDENTIAL = re.compile(r"[!-~]+")
+
+
+def credential_ok(value):
+    """True if `value` can be a User ID or API token: visible ASCII, all they
+    are made of. Nothing else is ever put in a header: requests quotes a value
+    it refuses (the token) in its error, which Radicale logs, and some of its
+    versions pass a final line feed on to http.client, which quotes it too."""
+    return bool(value) and _CREDENTIAL.fullmatch(value) is not None
 
 
 def _demo_fixture():
@@ -137,6 +148,7 @@ class HabiticaClient:
         if demo:
             self._fixture = _shared_demo_store()
         else:
+            self._sendable = credential_ok(user_id) and credential_ok(api_token)
             self._session = requests.Session()
             self._session.headers.update({
                 "x-api-user": user_id, "x-api-key": api_token,
@@ -164,6 +176,9 @@ class HabiticaClient:
     # ---- HTTP with retry/backoff (honors 429 Retry-After) ---------------
     def _request(self, method, path, retries=None, retry_5xx=True, max_wait=60,
                  timeout=30, base=None, **kwargs):
+        if not self._sendable:                     # see credential_ok; nothing is sent
+            raise HabiticaError("%s %s: the User ID or API token has a character "
+                                "an HTTP header can't carry" % (method, path))
         url = (base or self.base_url) + path
         resp = None
         max_retries = self._max_retries if retries is None else retries

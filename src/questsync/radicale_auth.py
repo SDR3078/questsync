@@ -19,7 +19,8 @@ from radicale.auth import BaseAuth
 
 from questsync import credstore
 from questsync.access import TransientAccessError, get_policy
-from questsync.habitica import HabiticaClient, HabiticaRateLimited, HabiticaUnavailable
+from questsync.habitica import (HabiticaClient, HabiticaRateLimited, HabiticaUnavailable,
+                                credential_ok)
 from questsync.settings import DEMO
 
 _BASE = os.environ.get("HABITICA_BASE_URL", "https://habitica.com/api/v3")
@@ -57,8 +58,14 @@ class Auth(BaseAuth):
         if DEMO:
             credstore.put(login, password or "demo")
             return login
-        if not login or not password or len(login) > credstore.LOGIN_MAX:
-            return ""                           # a User ID has 36 characters
+        # Whitespace around a token is a paste artifact (a token has none):
+        # drop it. Then refuse, before any call, a User ID longer than one
+        # (they have 36 characters) and anything that can't be a User ID or
+        # token (credential_ok), which would put the token in the log.
+        password = (password or "").strip()
+        if (not login or len(login) > credstore.LOGIN_MAX
+                or not credential_ok(login) or not credential_ok(password)):
+            return ""
 
         # Start My Day (see credstore). While a start is pending, the token it
         # holds logs its user in with no call out. Any other check that may be
