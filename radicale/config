@@ -5,6 +5,10 @@
 
 [server]
 hosts = 0.0.0.0:5232
+# Parallel requests (Radicale's default is 8). QuestSync holds a request open
+# for Habitica's answer, and a Start My Day start waits while every slot is
+# busy (a Daily change may be queued behind them), so leave headroom.
+max_connections = 32
 
 [auth]
 # Multi-user: DAV login = Habitica User ID, password = Habitica API token,

@@ -64,6 +64,8 @@ class Allowlist:
 
 
 class HttpPolicy:
+    CACHE_MAX = 10000                    # past this, expired answers and denials go first
+
     def __init__(self, url, ttl=60.0, timeout=5.0):
         self._url = url
         self._ttl = ttl
@@ -79,7 +81,11 @@ class HttpPolicy:
                 return hit[0]
         allowed = self._query(user_id)   # may raise TransientAccessError (never cached)
         with self._lock:
-            self._cache[user_id] = (allowed, now + self._ttl)
+            if user_id not in self._cache and len(self._cache) >= self.CACHE_MAX:
+                for key in [k for k, v in self._cache.items() if v[1] <= now or not v[0]]:
+                    del self._cache[key]  # anyone can send made-up User IDs
+            if allowed or len(self._cache) < self.CACHE_MAX:
+                self._cache[user_id] = (allowed, now + self._ttl)
         return allowed
 
     def _query(self, user_id):
